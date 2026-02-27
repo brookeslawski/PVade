@@ -12,11 +12,17 @@ parser.add_argument("--casepath", required=True, help="Path to the case director
 args = parser.parse_args()
 casepath = args.casepath
 
-parentdir = '/scratch/bstanisl/pvade/turb_inflow/'
+# parentdir = '/scratch/bstanisl/pvade/turb_inflow/'
 # casepath = 'halfwing_turbinflow_duramat_validation_neg40deg/'
 
 # output_dir=parentdir+'output/'+casepath
-output_dir = os.path.join(parentdir, 'output', casepath)
+# output_dir = os.path.join(parentdir, 'output', casepath)
+output_dir = casepath
+save_dir = casepath+'interp_data/timeseries_data/'
+
+# Create the directory and all necessary parent directories
+# exist_ok=True prevents an error if the directory already exists
+os.makedirs(save_dir, exist_ok=True)
 
 # read input parameters
 with open(output_dir+'input_params.yaml', 'r') as file:
@@ -25,7 +31,7 @@ with open(output_dir+'input_params.yaml', 'r') as file:
 print('tracker_angle = {} m/s'.format(params['pv_array']['tracker_angle']), flush=True)
 dt = params['solver']['dt']
 
-save_pkl_name = f'{casepath[:-1]}_angle_{params['pv_array']['tracker_angle']}.pkl'
+save_pkl_name = f'angle_{params['pv_array']['tracker_angle']}.pkl'
 
 fname = output_dir + 'solution/solution_fluid.h5'
 
@@ -59,14 +65,15 @@ volume = Lx * Ly * Lz
 s = (N / volume) ** (1/3)
 
 nx = round(s * Lx)
-ny = round(s * Ly)
-nz = round(s * Lz)
+ny = round(s/2 * Ly)
+nz = round(s*2 * Lz)
 
 print(f"Estimated grid points: nx={nx}, ny={ny}, nz={nz}", flush=True)
 print(f"Check: nx * ny * nz = {nx * ny * nz}", flush=True)
 
 # Interpolate to regular grid
 nt, npoints, ncomp = rawdata.shape
+print(f"Number of timesteps: nt={nt}", flush=True)
 
 # Create regular grid to interpolate onto
 xi = np.linspace(coords[:, 0].min(), coords[:, 0].max(), nx)
@@ -87,6 +94,7 @@ alldata['w'] = np.full((nt, nx, ny, nz), np.nan, dtype=float) #np.empty((nt, nx,
 
 # Interpolate
 # for t in np.arange(100, 104): #range(nt):
+# for t in np.arange(100, 121): #range(nt):
 for t in np.arange(100, nt): #range(nt):
     if t % 100 == 0:
         print('nt = {}'.format(t), flush=True)
@@ -102,5 +110,6 @@ alldata['Y'] = Y
 alldata['Z'] = Z
 
 # Saving interpolated data to pickle file
-with open(parentdir+'interp_data/timeseries_data/'+save_pkl_name, 'wb') as f:
+with open(save_dir+save_pkl_name, 'wb') as f:
     pickle.dump(alldata, f)
+print(f"Saved to {save_dir+save_pkl_name}", flush=True)
