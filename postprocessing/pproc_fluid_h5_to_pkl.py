@@ -18,7 +18,7 @@ casepath = args.casepath
 # output_dir=parentdir+'output/'+casepath
 # output_dir = os.path.join(parentdir, 'output', casepath)
 output_dir = casepath
-save_dir = casepath+'interp_data/timeseries_data/'
+save_dir = 'interp_data_stiffer/' # casepath+'interp_data/timeseries_data/'
 
 # Create the directory and all necessary parent directories
 # exist_ok=True prevents an error if the directory already exists
@@ -31,7 +31,7 @@ with open(output_dir+'input_params.yaml', 'r') as file:
 print('tracker_angle = {} m/s'.format(params['pv_array']['tracker_angle']), flush=True)
 dt = params['solver']['dt']
 
-save_pkl_name = f'angle_{params['pv_array']['tracker_angle']}.pkl'
+save_pkl_name = f'stiffer_angle_{params['pv_array']['tracker_angle']}.pkl'
 
 fname = output_dir + 'solution/solution_fluid.h5'
 
