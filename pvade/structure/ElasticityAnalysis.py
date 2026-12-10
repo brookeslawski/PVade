@@ -369,8 +369,49 @@ class Elasticity:
             opts = PETSc.Options()
             option_prefix = ksp.getOptionsPrefix()
 
-            opts[f"{option_prefix}ksp_type"] = "preonly"
-            opts[f"{option_prefix}pc_type"] = "lu"
+            # PVADE_STRUCT_SOLVER selects the structure linear solver:
+            #   mumps (default), superlu_dist -> direct LU
+            #   gamg -> GMRES + smoothed-aggregation AMG with rigid-body near-nullspace
+            #           (GMRES, not CG: the follower traction term makes J nonsymmetric)
+            # dolfinx's NewtonSolver writes pc_factor_mat_solver_type=mumps into the
+            # options database on construction, overriding PETSC_OPTIONS, so the
+            # choice has to be re-applied here.
+            struct_solver = os.environ.get("PVADE_STRUCT_SOLVER", "mumps").lower()
+
+            if struct_solver in ("mumps", "superlu_dist"):
+                opts[f"{option_prefix}ksp_type"] = "preonly"
+                opts[f"{option_prefix}pc_type"] = "lu"
+                if struct_solver != "mumps":
+                    opts[f"{option_prefix}pc_factor_mat_solver_type"] = struct_solver
+
+            elif struct_solver == "gamg":
+                opts[f"{option_prefix}ksp_type"] = "gmres"
+                opts[f"{option_prefix}pc_type"] = "gamg"
+                opts.delValue(f"{option_prefix}pc_factor_mat_solver_type")
+
+                # Tolerances well below the Newton tolerance (1e-8); values given
+                # in PETSC_OPTIONS take precedence.
+                gamg_defaults = {
+                    "ksp_rtol": 1e-12,
+                    "ksp_atol": 1e-14,
+                    "ksp_max_it": 2000,
+                    "ksp_gmres_restart": 100,
+                    "ksp_error_if_not_converged": True,
+                }
+                for key, val in gamg_defaults.items():
+                    if not opts.hasName(f"{option_prefix}{key}"):
+                        opts[f"{option_prefix}{key}"] = val
+
+                self.solver.A.setNearNullSpace(self.build_nullspace(self.V))
+
+            else:
+                raise ValueError(
+                    f"Unknown PVADE_STRUCT_SOLVER '{struct_solver}' "
+                    "(expected mumps, superlu_dist or gamg)"
+                )
+
+            if self.rank == 0:
+                print(f"Structure linear solver: {struct_solver}")
 
             # # opts[f"{option_prefix}ksp_type"] = "cg"
             # # opts[f"{option_prefix}pc_type"] = "gamg"
