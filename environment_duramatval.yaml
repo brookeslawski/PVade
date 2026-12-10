@@ -1,0 +1,24 @@
+name: pvade-duramat-val
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - alive-progress
+  - black
+  - fenics-dolfinx=0.6
+  - jsonschema
+  - jupyter
+  - matplotlib
+  - mpich=4.2.3
+  - numba
+  - pandas
+  - pytest
+  - python-gmsh=4.12.2
+  - pyyaml
+  - scipy=1.14.1
+  - setuptools=80.9.0
+  - snakeviz
+  - sphinx
+  - tqdm
+  - pip
+  - h5py
